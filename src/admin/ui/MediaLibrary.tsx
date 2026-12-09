@@ -15,10 +15,63 @@ interface Upload {
   progress: number;
   state: "uploading" | "registering" | "done" | "failed" | "cancelled";
   error?: string;
+  /** Rejected before upload (type, size, codec): retrying the same file can't help. */
+  final?: boolean;
   xhr?: XMLHttpRequest;
 }
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif", "video/mp4": "mp4", "video/webm": "webm" };
+
+const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+/** Fills the {placeholders} of a dictionary message. */
+const fill = (msg: string, values: Record<string, string | number>) => msg.replace(/\{(\w+)\}/g, (m, k: string) => String(values[k] ?? m));
+
+/** Sample-entry codes of video codecs that many browsers or computers can't decode. */
+const UNSUPPORTED_CODECS: Record<string, string> = {
+  hvc1: "H.265 (HEVC)",
+  hev1: "H.265 (HEVC)",
+  dvh1: "Dolby Vision (HEVC)",
+  dvhe: "Dolby Vision (HEVC)",
+  av01: "AV1",
+  mp4v: "MPEG-4 Part 2",
+};
+
+/**
+ * The video codec code of an MP4 file ("avc1", "hvc1"…), read locally from
+ * the sample descriptions in its "moov" box — wherever that box is: CapCut
+ * and phones often write it at the end. Only box headers and "moov" are read,
+ * never the whole file. Null when it can't be determined.
+ */
+async function videoCodec(file: File): Promise<string | null> {
+  try {
+    let off = 0;
+    for (let i = 0; i < 64 && off + 8 <= file.size; i++) {
+      const h = new DataView(await file.slice(off, off + 16).arrayBuffer());
+      let size = h.getUint32(0);
+      let header = 8;
+      if (size === 1 && h.byteLength >= 16) {
+        size = Number(h.getBigUint64(8));
+        header = 16;
+      } else if (size === 0) size = file.size - off;
+      if (size < header) return null;
+      const type = String.fromCharCode(h.getUint8(4), h.getUint8(5), h.getUint8(6), h.getUint8(7));
+      if (type === "moov") {
+        if (size > 64 * 1024 * 1024) return null;
+        const moov = new Uint8Array(await file.slice(off, off + size).arrayBuffer());
+        const codes: string[] = [];
+        // "stsd" + version/flags (4) + entry count (4) + entry size (4) → the entry's 4-letter code.
+        for (let j = 0; j + 20 <= moov.length; j++) {
+          if (moov[j] === 0x73 && moov[j + 1] === 0x74 && moov[j + 2] === 0x73 && moov[j + 3] === 0x64) {
+            codes.push(String.fromCharCode(...moov.subarray(j + 16, j + 20)));
+          }
+        }
+        return codes.find((c) => c in UNSUPPORTED_CODECS || c === "avc1" || c === "avc3" || c === "vp09") ?? null;
+      }
+      off += size;
+    }
+  } catch {}
+  return null;
+}
 
 /** Natural size (and duration for video), read locally before upload. */
 function measure(file: File): Promise<{ width: number | null; height: number | null; duration: number | null }> {
@@ -28,6 +81,8 @@ function measure(file: File): Promise<{ width: number | null; height: number | n
     return v;
   };
   return new Promise((resolve) => {
+    // A file the browser can't read must never leave the upload hanging.
+    setTimeout(() => resolve(done({ width: null, height: null, duration: null })), 8000);
     if (file.type.startsWith("video/")) {
       const v = document.createElement("video");
       v.preload = "metadata";
@@ -57,8 +112,14 @@ export function MediaLibrary({ t, media, usage, supabaseUrl, publishableKey }: {
   async function start(file: File, key = crypto.randomUUID()) {
     const kind = file.type.startsWith("video/") ? "video" : "image";
     const limits = uploadLimits[kind];
-    if (!(limits.types as readonly string[]).includes(file.type)) return setUploads((l) => [...l, { key, file, progress: 0, state: "failed", error: M.typeError }]);
-    if (file.size > limits.maxBytes) return setUploads((l) => [...l, { key, file, progress: 0, state: "failed", error: M.sizeError }]);
+    const reject = (error: string) => setUploads((l) => [...l.filter((u) => u.key !== key), { key, file, progress: 0, state: "failed", error, final: true }]);
+    if (!(limits.types as readonly string[]).includes(file.type)) return reject(fill(M.typeError, { type: file.type || M.unknownType }));
+    if (file.size > limits.maxBytes)
+      return reject(fill(kind === "video" ? M.videoSizeError : M.imageSizeError, { size: mb(file.size), max: limits.maxBytes / 1024 / 1024 }));
+    if (file.type === "video/mp4") {
+      const codec = await videoCodec(file);
+      if (codec && codec in UNSUPPORTED_CODECS) return reject(fill(M.codecError, { codec: UNSUPPORTED_CODECS[codec] }));
+    }
 
     setUploads((l) => [...l.filter((u) => u.key !== key), { key, file, progress: 0, state: "uploading" }]);
     const { data } = await supabase.auth.getSession();
@@ -130,7 +191,7 @@ export function MediaLibrary({ t, media, usage, supabaseUrl, publishableKey }: {
               <li key={u.key}>
                 <span className="grow">
                   {u.file.name}
-                  <span className="hint"> · {(u.file.size / 1024 / 1024).toFixed(1)} MB</span>
+                  <span className="hint"> · {mb(u.file.size)} MB</span>
                   {(u.state === "uploading" || u.state === "registering") && (
                     <span className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} aria-label={M.uploading}>
                       <span style={{ width: `${Math.round(u.progress * 100)}%` }} />
@@ -143,7 +204,7 @@ export function MediaLibrary({ t, media, usage, supabaseUrl, publishableKey }: {
                     {M.cancel}
                   </button>
                 )}
-                {(u.state === "failed" || u.state === "cancelled") && !u.error?.startsWith(M.typeError) && u.error !== M.sizeError && (
+                {(u.state === "failed" || u.state === "cancelled") && !u.final && (
                   <button type="button" className="btn small secondary" onClick={() => start(u.file, u.key)}>
                     {t.common.retry}
                   </button>

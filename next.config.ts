@@ -1,5 +1,15 @@
 import type { NextConfig } from "next";
 
+/**
+ * Isolated local testing: the app pointed at a Supabase on this machine
+ * (see LOCAL_SUPABASE in src/lib/supabase/env.ts). Only then, and never on
+ * Vercel, may the image optimizer fetch published media from it — Next.js
+ * blocks local addresses by default (SSRF protection).
+ */
+const localSupabase = process.env.VERCEL
+  ? null
+  : /^http:\/\/(127\.0\.0\.1|localhost):(\d{2,5})\/?$/.exec(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+
 const nextConfig: NextConfig = {
   /**
    * Dev only: lets phones/other machines on the LAN preview `next dev` via
@@ -23,7 +33,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/media/**" },
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/sign/media-draft/**" },
+      ...(localSupabase
+        ? [{ protocol: "http" as const, hostname: localSupabase[1], port: localSupabase[2], pathname: "/storage/v1/object/public/media/**" }]
+        : []),
     ],
+    ...(localSupabase ? { dangerouslyAllowLocalIP: true } : {}),
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 828, 1080, 1280, 1600, 2048],
     imageSizes: [256, 384, 512],

@@ -411,3 +411,24 @@ Supabase is not configured (no project, keys or CLI on this machine). Requiremen
   revisions or tested backup/restore; public pages never go blank when the database fails.
 - **Verification:** an end-to-end matrix (permissions, uploads, sections, drafts vs published, AR/EN
   rendering), plus the Arabic client guide.
+
+## Video + "Save didn't update the site" investigation — 2026-12-09
+
+- **Client video «هوك 1.mp4» (260.5 MiB):** complete and decodable (full decode, 1155/1155 frames, 0 errors), but
+  HEVC Main @ level 6.0, **4320×7680**, 8-bit BT.709 SDR, `moov` at the end. It doesn't play on machines without an
+  HEVC decoder, and 8K exceeds common hardware decoders (software decode here: 0.72× real time). Web version (local,
+  git-ignored): `references/hook-1-web-1080p.mp4` — H.264 High@4.1, 1080×1920, yuv420p BT.709, 30 fps, AAC 128k,
+  faststart, 38.52 s, 17.08 MB; SSIM 0.982, mean PSNR 43.4 dB vs the downscaled source.
+- **"Save didn't update the site": no publish has ever completed** (read-only DB check): `published_at` is null for
+  settings, all pages and all projects; the only revision is "Before import". All drafts pass validation, so
+  Publish would not be blocked. Save → draft only is by design; the wording now says so after every save.
+- **Upload limits (verified):** both buckets 50 MiB; storage rejects > 50 MiB (413) and accepts the size of
+  everything ≤ 50 MiB (probed with refused anonymous resumable-upload creations — nothing written). No 23 MB limit
+  exists in storage, buckets or code.
+- **Fixed:** project viewer — on phones the previous/next zones covered the video controls; ←/→ on a focused video
+  changed the item instead of seeking. Dashboard — precise size/type messages, H.265/AV1 rejection (read from the
+  MP4 locally), 8 s metadata timeout, "not live until published" after saving, project status hint.
+- **Local isolated testing:** the app now accepts a local Supabase URL (`http://127.0.0.1:<port>`, never on Vercel).
+  A public-read stand-in with a test project lives in `references/_review/local-video-example/` (git-ignored).
+- **Still blocked:** signed-in dashboard e2e (upload, cover/hero change, publish) — needs a separate Supabase
+  project; Production/Preview share one DB that the client is actively editing.

@@ -34,6 +34,7 @@ export function ProjectEditor({ t, lang, row, items }: { t: AdminDict; lang: Adm
                 </option>
               ))}
             </select>
+            <small className="hint">{P.statusHint}</small>
           </label>
           <label className="field">
             <span>{P.category}</span>

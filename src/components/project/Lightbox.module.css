@@ -77,6 +77,12 @@
   object-fit: contain;
 }
 
+/* Sized to the picture (aspect-ratio set inline) and above the .nav zones. */
+.videoWrap {
+  z-index: 2;
+  width: auto;
+}
+
 .caption {
   text-align: center;
 }

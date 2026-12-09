@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Result } from "@/admin/actions";
 import type { PickerItem } from "@/admin/data";
@@ -217,7 +218,15 @@ export function SaveBar({ t, pending, result, onSave, dirty, children }: { t: Ad
       {children}
       <div role="status" aria-live="polite" style={{ flex: 1, minWidth: 200 }}>
         {dirty && !pending && <span className="dirty">● {t.common.unsaved} </span>}
-        {result?.ok && !dirty && <span className="status ok" style={{ display: "inline-block", margin: 0 }}>{t.common.saved}</span>}
+        {result?.ok && !dirty && (
+          <>
+            <span className="status ok" style={{ display: "inline-block", margin: 0 }}>{t.common.saved}</span>
+            {/* Saving never changes the live site; say so where the client looks. */}
+            <span className="hint" style={{ display: "block", marginTop: 4 }}>
+              {t.common.notLive} <Link href="/admin">{t.common.publishLink}</Link>
+            </span>
+          </>
+        )}
         {result && !result.ok && <ResultError t={t} result={result} />}
       </div>
     </div>

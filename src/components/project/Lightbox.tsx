@@ -54,6 +54,8 @@ export function Lightbox({ lang, photos, index, onChange, title }: Props) {
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // On a focused video the arrow keys seek (native controls); they must not change the frame.
+    if ((e.target as HTMLElement).closest?.("video")) return;
     if (e.key === "ArrowRight") step(rtl ? -1 : 1);
     if (e.key === "ArrowLeft") step(rtl ? 1 : -1);
   };
@@ -94,11 +96,21 @@ export function Lightbox({ lang, photos, index, onChange, title }: Props) {
           </div>
 
           <figure className={styles.stage}>
-            {/* Capped at 1.5× the file's real size so small originals aren't blown up. */}
+            {/*
+              Capped at 1.5× the file's real size so small originals aren't
+              blown up. A video's frame takes the video's own proportions and
+              sits above the previous/next click zones, so its controls (play,
+              seek bar, fullscreen) are never covered; the zones stay usable
+              beside it.
+            */}
             <div
-              className={styles.imageWrap}
+              className={current.videoSrc ? `${styles.imageWrap} ${styles.videoWrap}` : styles.imageWrap}
               key={current.id}
-              style={{ maxWidth: current.width * 1.5, maxHeight: current.height * 1.5 }}
+              style={{
+                maxWidth: current.videoSrc ? `min(100%, ${current.width * 1.5}px)` : current.width * 1.5,
+                maxHeight: current.height * 1.5,
+                ...(current.videoSrc ? { aspectRatio: `${current.width} / ${current.height}` } : {}),
+              }}
             >
               {current.videoSrc ? (
                 <LightboxVideo key={current.id} src={current.videoSrc} poster={current.src} label={current.alt} failed={t.videoFailed} openFile={t.openFile} />
