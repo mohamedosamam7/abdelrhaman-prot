@@ -20,6 +20,10 @@ export interface MediaRow {
   alt: { en: string; ar: string };
   focus: string;
   poster_id: string | null;
+  /** Videos: measured at upload. Absent for media published before it was recorded. */
+  duration_seconds?: number | null;
+  /** Videos: URL of an optional short preview clip (none are generated automatically). */
+  preview_url?: string | null;
 }
 
 export type MediaLookup = (ref: string) => Photo | null;
@@ -47,6 +51,8 @@ export function mediaLookup(rows: MediaRow[]): MediaLookup {
       placeholder: false,
       kind: m.kind,
       videoSrc: m.kind === "video" ? m.url : undefined,
+      duration: m.kind === "video" && m.duration_seconds && m.duration_seconds > 0 ? Number(m.duration_seconds) : undefined,
+      previewSrc: m.kind === "video" && m.preview_url ? m.preview_url : undefined,
     };
   };
 }

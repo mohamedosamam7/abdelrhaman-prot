@@ -77,3 +77,49 @@ export function PlayIcon({ className, size = 20 }: Props) {
     </svg>
   );
 }
+
+export function PauseIcon({ className, size = 20 }: Props) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="6.5" y="5.5" width="3.5" height="13" rx="0.8" fill="currentColor" stroke="none" />
+      <rect x="14" y="5.5" width="3.5" height="13" rx="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function VolumeIcon({ className, size = 20, muted }: Props & { muted?: boolean }) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" />
+      {muted ? <path d="m16 9.5 5 5m0-5-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}
+    </svg>
+  );
+}
+
+export function FullscreenIcon({ className, size = 20, exit }: Props & { exit?: boolean }) {
+  return (
+    <svg {...base(size)} className={className}>
+      {exit ? (
+        <path d="M9 4.5V9H4.5M15 4.5V9h4.5M9 19.5V15H4.5M15 19.5V15h4.5" />
+      ) : (
+        <path d="M4.5 9V4.5H9M19.5 9V4.5H15M4.5 15v4.5H9M19.5 15v4.5H15" />
+      )}
+    </svg>
+  );
+}
+
+export function CloseIcon({ className, size = 18 }: Props) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+export function RetryIcon({ className, size = 18 }: Props) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" />
+    </svg>
+  );
+}

@@ -1,0 +1,315 @@
+.player {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #0d0205;
+  color: var(--cream);
+  outline: none;
+}
+
+.player[data-controls="hidden"] {
+  cursor: none;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
+/* ── Centre play / loading ─────────────────────────────────────────────── */
+
+.bigPlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border-radius: 50%;
+  color: var(--cream);
+  background: rgb(46 10 16 / 0.46);
+  box-shadow: inset 0 0 0 1px rgb(243 235 221 / 0.45), 0 8px 30px rgb(14 3 6 / 0.35);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  transition: transform 200ms var(--ease), background-color 200ms var(--ease);
+  animation: pop 220ms var(--ease);
+}
+
+.bigPlay svg {
+  margin-left: 4px; /* optical centring; never mirrored */
+}
+
+.bigPlay:hover {
+  transform: scale(1.05);
+  background: rgb(59 13 20 / 0.66);
+}
+
+.bigPlay:active {
+  transform: scale(0.96);
+}
+
+.bigPlay:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 4px;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 2px solid rgb(243 235 221 / 0.22);
+  border-top-color: var(--cream);
+  animation: spin 900ms linear infinite;
+  pointer-events: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Control bar ───────────────────────────────────────────────────────── */
+
+.bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 10px 8px;
+  background: linear-gradient(to top, rgb(13 2 5 / 0.78), rgb(13 2 5 / 0.35) 60%, transparent);
+  transition: opacity 240ms var(--ease), transform 240ms var(--ease);
+}
+
+.player[data-controls="hidden"] .bar {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--cream);
+  transition: background-color 180ms var(--ease), transform 180ms var(--ease);
+}
+
+.btn:hover {
+  background: rgb(243 235 221 / 0.12);
+}
+
+.btn:active {
+  transform: scale(0.92);
+}
+
+.btn:focus-visible,
+.pill:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
+}
+
+.time {
+  flex: none;
+  padding-inline: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeSep {
+  opacity: 0.55;
+}
+
+.track,
+.volTrack {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.track {
+  flex: 1;
+  margin-inline: 4px 6px;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+}
+
+.volTrack {
+  width: 0;
+  overflow: hidden;
+  transition: width 220ms var(--ease);
+}
+
+.volume:hover .volTrack,
+.volume:focus-within .volTrack {
+  width: 72px;
+  overflow: visible;
+  margin-inline-end: 8px;
+}
+
+/* Ranges: a 2px line that thickens on interaction; filled part in cream,
+   buffered part in a fainter tone. The input stays full height so it is
+   easy to grab. */
+.range {
+  --track: linear-gradient(
+    to right,
+    var(--cream) 0 var(--p, 0%),
+    rgb(243 235 221 / 0.38) var(--p, 0%) var(--b, var(--p, 0%)),
+    rgb(243 235 221 / 0.18) var(--b, var(--p, 0%)) 100%
+  );
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.range:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--track);
+  transition: height 160ms var(--ease);
+}
+
+.range::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  transform: scale(0.85);
+  transition: transform 160ms var(--ease);
+}
+
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cream);
+}
+
+.range:hover::-webkit-slider-thumb,
+.range:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── Failure ───────────────────────────────────────────────────────────── */
+
+.error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  background: rgb(13 2 5 / 0.72);
+}
+
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px rgb(243 235 221 / 0.4);
+  transition: background-color 180ms var(--ease);
+}
+
+.pill:hover {
+  background: rgb(243 235 221 / 0.12);
+}
+
+/* ── Touch: bigger targets; no hover-only volume slider ────────────────── */
+
+@media (pointer: coarse) {
+  .btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .bar {
+    gap: 2px;
+    padding: 32px 6px 6px;
+  }
+
+  .range {
+    height: 44px;
+  }
+}
+
+/* Very narrow frames (the figure is the container): the volume slider hides. */
+@container (max-width: 300px) {
+  .volTrack {
+    display: none;
+  }
+}
+
+.player[data-fullscreen] {
+  border-radius: 0;
+}
+
+.player[data-fullscreen] .bar {
+  padding: 40px 24px max(16px, env(safe-area-inset-bottom));
+}

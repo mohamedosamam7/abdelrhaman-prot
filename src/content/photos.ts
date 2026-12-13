@@ -60,6 +60,10 @@ export interface Photo {
   /** Dashboard media only: "video" items carry the file in `videoSrc`; `src` is the poster. */
   kind?: "image" | "video";
   videoSrc?: string;
+  /** Videos: running time in seconds, when the upload recorded it. Never guessed. */
+  duration?: number;
+  /** Videos: a short, muted, lightweight clip for hover previews, when one exists. */
+  previewSrc?: string;
 }
 
 const LONG_EDGE = 1800;

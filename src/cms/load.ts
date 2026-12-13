@@ -25,10 +25,13 @@ const fetchPublished = unstable_cache(
   async (): Promise<RawContent | null> => {
     const { data, error } = await publicClient().rpc("published_content");
     if (error) throw new Error(`published_content: ${error.message}`);
-    const raw = data as { settings: unknown; pages: Record<string, unknown>; projects: unknown[]; media: (Omit<MediaRow, "url"> & { path: string })[] };
-    return { ...raw, media: (raw.media ?? []).map((m) => ({ ...m, url: publicMediaUrl(m.path) })) };
+    const raw = data as { settings: unknown; pages: Record<string, unknown>; projects: unknown[]; media: (Omit<MediaRow, "url" | "preview_url"> & { path: string; preview_path?: string | null })[] };
+    return {
+      ...raw,
+      media: (raw.media ?? []).map(({ preview_path, ...m }) => ({ ...m, url: publicMediaUrl(m.path), preview_url: preview_path ? publicMediaUrl(preview_path) : null })),
+    };
   },
-  ["cms-published-v2"],
+  ["cms-published-v3"],
   // Publishing invalidates the tag at once. The time limit is a safety net:
   // a change made outside the dashboard (a manual restore, a support fix in
   // the database) still reaches the site within 5 minutes, and a cached copy
@@ -45,7 +48,7 @@ async function fetchDrafts(): Promise<RawContent | null> {
     db.from("site_settings").select("draft").eq("id", 1).maybeSingle(),
     db.from("pages").select("key, draft"),
     db.from("projects").select("draft, featured, sort, status").neq("status", "archived").order("sort").order("slug"),
-    db.from("media").select("id, kind, draft_path, width, height, alt, focus, poster_id"),
+    db.from("media").select("id, kind, draft_path, width, height, duration_seconds, alt, focus, poster_id"),
   ]);
   const err = settings.error || pages.error || projects.error || media.error;
   if (err) throw new Error(`drafts: ${err.message}`);

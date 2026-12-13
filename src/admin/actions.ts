@@ -269,17 +269,17 @@ export async function publishAll(note: string): Promise<Result<{ problems?: stri
     drafts.pages.forEach((p) => refsIn(p.draft).forEach((i) => ids.add(i)));
     drafts.projects.filter((p) => p.status === "published").forEach((p) => refsIn(p.draft).forEach((i) => ids.add(i)));
     if (ids.size) {
-      const { data: rows, error } = await a.supabase.from("media").select("id, kind, draft_path, public_path, width, height, alt, focus, poster_id").in("id", [...ids]);
+      const { data: rows, error } = await a.supabase.from("media").select("id, kind, draft_path, public_path, width, height, duration_seconds, alt, focus, poster_id").in("id", [...ids]);
       if (error) throw error;
       // Video posters go live with their video.
       const posterIds = (rows ?? []).map((r) => r.poster_id).filter((x): x is string => !!x && !ids.has(x));
-      const posters = posterIds.length ? (await a.supabase.from("media").select("id, kind, draft_path, public_path, width, height, alt, focus, poster_id").in("id", posterIds)).data ?? [] : [];
+      const posters = posterIds.length ? (await a.supabase.from("media").select("id, kind, draft_path, public_path, width, height, duration_seconds, alt, focus, poster_id").in("id", posterIds)).data ?? [] : [];
       for (const m of [...(rows ?? []), ...posters]) {
         if (!m.public_path) {
           const { error: copyError } = await a.supabase.storage.from(BUCKET_DRAFT).copy(m.draft_path, m.draft_path, { destinationBucket: BUCKET_PUBLIC });
           if (copyError && !/exists/i.test(copyError.message)) throw copyError;
         }
-        const published_meta = { kind: m.kind, width: m.width, height: m.height, alt: m.alt, focus: m.focus, poster_id: m.poster_id };
+        const published_meta = { kind: m.kind, width: m.width, height: m.height, duration_seconds: m.duration_seconds, alt: m.alt, focus: m.focus, poster_id: m.poster_id };
         const { error: upError } = await a.supabase.from("media").update({ public_path: m.draft_path, published_meta }).eq("id", m.id);
         if (upError) throw upError;
       }
